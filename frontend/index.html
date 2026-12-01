@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hospital Management System</title>
     <link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.165.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/"
+  }
+}
+</script>
 </head>
 <body>
 
@@ -46,6 +54,10 @@
             <button class="nav-link" onclick="openSection('billing')">
                 <span>₹</span> Billing
             </button>
+
+            <button class="nav-link" onclick="openSection('floorplan')">
+                <span>⌂</span> 3D Floor Plan
+            </button>
         </nav>
 
         <div class="sidebar-bottom">
@@ -79,10 +91,15 @@
 
                 <div class="welcome">
                     <div>
-                        <h1>Welcome to MedCare</h1>
-                        <p>Manage your hospital operations efficiently.</p>
+                        <h1>Welcome to MedCare 3D Portal</h1>
+                        <p>Manage your entire hospital campus, patient rooms, and operations in interactive 3D.</p>
                     </div>
                     <span class="welcome-icon">✚</span>
+                </div>
+
+                <!-- 3D Hospital Campus View -->
+                <div class="module-card" style="padding: 0; overflow: hidden; border-radius: var(--radius); margin-bottom: 30px;">
+                    <div id="dashboard-3d-container" style="width: 100%; height: 420px; position: relative;"></div>
                 </div>
 
                 <div class="section-heading">
@@ -169,6 +186,11 @@
     <div class="section-heading">
         <h1>Patient Management</h1>
         <p>Register, search and manage hospital patients.</p>
+    </div>
+
+    <!-- 3D Patients View -->
+    <div class="module-card" style="padding: 0; overflow: hidden; border-radius: var(--radius); margin-bottom: 23px;">
+        <div id="patients-3d-container" style="width: 100%; height: 350px; position: relative;"></div>
     </div>
 
     <!-- Registration and update form -->
@@ -310,6 +332,11 @@
         <p>Register, search and manage hospital doctors.</p>
     </div>
 
+    <!-- 3D Doctors View -->
+    <div class="module-card" style="padding: 0; overflow: hidden; border-radius: var(--radius); margin-bottom: 23px;">
+        <div id="doctors-3d-container" style="width: 100%; height: 350px; position: relative;"></div>
+    </div>
+
     <div class="module-card doctor-form-card">
 
         <h3 id="doctorFormTitle">Register New Doctor</h3>
@@ -445,6 +472,11 @@
     <div class="section-heading">
         <h1>Appointment Management</h1>
         <p>Schedule, search and manage patient appointments.</p>
+    </div>
+
+    <!-- 3D Appointments View -->
+    <div class="module-card" style="padding: 0; overflow: hidden; border-radius: var(--radius); margin-bottom: 23px;">
+        <div id="appointments-3d-container" style="width: 100%; height: 350px; position: relative;"></div>
     </div>
 
     <div class="module-card patient-form-card">
@@ -584,6 +616,11 @@
     <div class="section-heading">
         <h1>Room Management</h1>
         <p>Register, search and manage hospital rooms.</p>
+    </div>
+
+    <!-- 3D Rooms View -->
+    <div class="module-card" style="padding: 0; overflow: hidden; border-radius: var(--radius); margin-bottom: 23px;">
+        <div id="rooms-3d-container" style="width: 100%; height: 350px; position: relative;"></div>
     </div>
 
     <!-- Room registration and update form -->
@@ -750,6 +787,11 @@
         <p>Generate, search and manage patient bills.</p>
     </div>
 
+    <!-- 3D Billing View -->
+    <div class="module-card" style="padding: 0; overflow: hidden; border-radius: var(--radius); margin-bottom: 23px;">
+        <div id="billing-3d-container" style="width: 100%; height: 350px; position: relative;"></div>
+    </div>
+
     <!-- Bill generation form -->
     <div class="module-card patient-form-card">
 
@@ -879,6 +921,70 @@
 
 </section>
 
+            <!-- 3D Hospital Floor Plan -->
+            <section id="floorplan" class="page-section" hidden>
+                <div class="section-heading">
+                    <h1>3D Hospital Floor Plan</h1>
+                    <p>Interactive 3D visualization of hospital rooms and real-time occupancy.</p>
+                </div>
+
+                <div class="module-card" style="padding: 0; overflow: hidden; border-radius: var(--radius);">
+                    <div id="floorplan-container" style="width: 100%; height: 700px; position: relative;"></div>
+                    <div id="floorplan-loading" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--surface); display: flex; align-items: center; justify-content: center; z-index: 10; flex-direction: column; gap: 16px;">
+                        <div style="width: 48px; height: 48px; border: 4px solid var(--border); border-top-color: var(--purple); border-radius: 50%; animation: spin 1s linear infinite;"></div>
+                        <p style="color: var(--muted);">Loading 3D floor plan...</p>
+                    </div>
+                    <div id="floorplan-tooltip" class="floorplan-tooltip" style="display: none;"></div>
+                </div>
+
+                <div class="module-card" style="margin-top: 20px;">
+                    <h3>Floor Plan Controls</h3>
+                    <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 16px;">
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);">
+                            <input type="checkbox" id="showLabels" checked onchange="toggleLabels()"> Show Room Labels
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);">
+                            <input type="checkbox" id="showOccupancy" checked onchange="toggleOccupancy()"> Show Occupancy
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);">
+                            <input type="checkbox" id="autoRotate" onchange="toggleAutoRotate()"> Auto Rotate
+                        </label>
+                        <button class="secondary-button" onclick="resetCamera()">Reset View</button>
+                        <button class="secondary-button" onclick="refreshFloorplan()">Refresh Data</button>
+                    </div>
+                </div>
+
+                <div class="module-card" style="margin-top: 20px;">
+                    <h3>Legend</h3>
+                    <div style="display: flex; gap: 24px; flex-wrap: wrap; margin-top: 16px;">
+                        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                            <div style="width: 20px; height: 20px; background: #2ecc71; border-radius: 6px; box-shadow: 0 0 10px #2ecc71;"></div>
+                            <span>Available</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                            <div style="width: 20px; height: 20px; background: #e74c3c; border-radius: 6px; box-shadow: 0 0 10px #e74c3c;"></div>
+                            <span>Occupied</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                            <div style="width: 20px; height: 20px; background: #f39c12; border-radius: 6px; box-shadow: 0 0 10px #f39c12;"></div>
+                            <span>ICU</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                            <div style="width: 20px; height: 20px; background: #9b59b6; border-radius: 6px; box-shadow: 0 0 10px #9b59b6;"></div>
+                            <span>Emergency</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                            <div style="width: 20px; height: 20px; background: #3498db; border-radius: 6px; box-shadow: 0 0 10px #3498db;"></div>
+                            <span>Private</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                            <div style="width: 20px; height: 20px; background: #95a5a6; border-radius: 6px; box-shadow: 0 0 10px #95a5a6;"></div>
+                            <span>General</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
         </main>
 
         <footer>
@@ -889,5 +995,45 @@
 </div>
 
 <script src="script.js"></script>
+<script type="module">
+    import { initFloorplan, setFloorplanActive, toggleLabels, toggleOccupancy, toggleAutoRotate, resetCamera, refreshFloorplan } from './floorplan.js';
+
+    window.toggleLabels = toggleLabels;
+    window.toggleOccupancy = toggleOccupancy;
+    window.toggleAutoRotate = toggleAutoRotate;
+    window.resetCamera = resetCamera;
+    window.refreshFloorplan = refreshFloorplan;
+
+    // Initialize 3D Dashboard Campus View on load
+    initFloorplan('dashboard-3d-container');
+
+    // Attach 3D floorplan hooks to openSection navigation
+    const originalOpenSection = window.openSection;
+    const sectionContainers = {
+        'dashboard': 'dashboard-3d-container',
+        'patients': 'patients-3d-container',
+        'doctors': 'doctors-3d-container',
+        'appointments': 'appointments-3d-container',
+        'rooms': 'rooms-3d-container',
+        'billing': 'billing-3d-container',
+        'floorplan': 'floorplan-container'
+    };
+
+    window.openSection = function(sectionId) {
+        if (originalOpenSection) originalOpenSection(sectionId);
+
+        // Handle 3D transitions
+        Object.keys(sectionContainers).forEach(id => {
+            const containerId = sectionContainers[id];
+            if (id === sectionId) {
+                initFloorplan(containerId);
+                setFloorplanActive(true, containerId);
+                refreshFloorplan(containerId);
+            } else {
+                setFloorplanActive(false, containerId);
+            }
+        });
+    };
+</script>
 </body>
 </html>
